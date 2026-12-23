@@ -1,38 +1,58 @@
- Инструкция по установке
-Сохраните скрипт на Raspberry Pi / Orange Pi:
+Инструкция по установке FRN Web Control v5.8.0
+================================================
 
-bash
-nano install-frn-v4.3.0.sh
-(скопируйте весь скрипт выше и вставьте)
+ВАЖНО!
+Учётные данные линка (позывной, имя линка, пароль) в установочный пакет НЕ входят.
+Интерфейс по умолчанию использует обезличенный позывной N0CALL.
 
-Сделайте исполняемым:
+Перед работой зарегистрируйте линк у администратора FRN — Dmitry RC3M:
+  Сайт: https://www.frn.su/
+  Чат:  https://max.ru/join/iwjdWkmSsY3q2nWLnRi8HgDrnCVS-f3Jax572eh3ags
 
-bash
-chmod +x install-frn-v4.3.0.sh
-Запустите установку:
+После регистрации самостоятельно внесите свои данные в конфиг FRN-клиента:
+  /home/pi/AFRNClient/frnconsole.cfg.unix  (секция [Auth])
+      Callsign=ВАШ_ПОЗЫВНОЙ
+      EMailAddress=ваше_имя_линка
+      Password=ваш_пароль
+и перезапустите: sudo systemctl restart frnlink.service
 
-bash
-./install-frn-v4.3.0.sh
-🗺️ Добавленные серверы и комнаты
-Сервер	Порт	Комнаты
-01.lpd-net.ru	10024	Dīnīyē, Net07
-016.ipv6.lpd-net.ru	10044	Dīnīyē, Net07
-02.lpd-net.ru	10034	Test, 
-026.ipv6.lpd-net.ru	10044	Test, Regions, Rus26
-1a-funkfeuer.org	10024	Berghütte, FM-Funknetz-Link
-2a0a:9300:d1::16a3	10034	Dīnīyē, Net07
-Brazil-FRN.dvbr.net	10024	Test, Regions, FRN
-frn.hamcom.ru	9010	Test, Regions, Rus26, Rus05, Rus50, Rus64, Rus76, Rus95, Privat
-frn.r5vaz.ru	10024	Scanner, Repiter, Gubernia33
-frn55.ru	10024	Test, Regions, FRN, Rus26
-kavkaz.qrz.ru	10024	Test, Kavkaz, FRN, SVXREFLECTOR, NET1, NET2, NET3
-r3pij.ru	10024	NMSK, FRN
-r9fda.ru	10024	FRN, FREE
-xn--02-bmclt.lpd-net.ru	10024	Test, Regions, FRN
-🌐 Доступ к веб-интерфейсу
+Установка
+---------
+1. Скопируйте файл "FRN Web Control v5.8.0.sh" на Orange Pi / Raspberry Pi
+   под пользователем pi (например, через nano или scp).
+2. Сделайте исполняемым:
+      chmod +x "FRN Web Control v5.8.0.sh"
+3. Запустите:
+      ./"FRN Web Control v5.8.0.sh"
+
+Установщик:
+  - установит Node.js (если отсутствует), создаст /home/pi/frn-web, поставит зависимости express и ws;
+  - установит скрипты /usr/local/sbin/frn-tx-callsign.sh, /usr/local/sbin/frn-log-trim.sh и cron ротации журнала;
+  - создаст systemd-юниты frn-web.service, frnlink.service и правила sudo;
+  - запустит сервисы;
+  - спросит про имя хоста link-local (ответ y — доступ без порта по имени).
+
+Доступ к веб-интерфейсу
+-----------------------
 После установки откройте в браузере:
+  http://<IP-адрес-устройства>:3000/
+  http://<IP-адрес-устройства>/
+  http://link-local/   (если настроено имя хоста link-local)
 
-text
-http://[IP-адрес-вашего-устройства]:3000
-Например: http://192.168.1.100:3000
+Проверка: http://<IP-адрес-устройства>/api/status
 
+Основные возможности v5.8.0
+---------------------------
+ - тёмный адаптивный веб-интерфейс, компактная шапка;
+ - управление FRN-клиентом через systemd (frnlink.service);
+ - защита от помех COS (GPIO13 вход, GPIO14 выход -> GPIO2);
+ - индикаторы «ПЕРЕДАЧА В ЭФИР» и «ПРИЁМ - ПЕРЕДАЧА В ЛИНК»;
+ - звук: «Звук в эфир» (Speaker) и «Звук в Сеть» (Mic Capture), кнопка «Запомнить настройки звука»;
+ - передача позывного Линка азбукой Морзе: скорость 12/18/24/30/36 WPM (по умолчанию 18),
+   громкость 0-100 % (по умолчанию 100 %, онлайн-регулировка во время передачи),
+   интервал 15/30/60 мин, паузы 3 с, PTT GPIO21, не передаётся при активной передаче в эфир;
+ - ограничение передачи: 60/120/180/240/360 с;
+ - перезагрузка Линка по кнопке и по расписанию (2 режима, МСК);
+ - круговая запись frnclient.log (не более 5 МБ).
+
+Автор: RW6HHL — https://github.com/rw6hhl

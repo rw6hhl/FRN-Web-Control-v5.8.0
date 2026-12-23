@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FRN Link Control v5.8.0</title>
+    <style>
+        :root {
+            --bg: #0b1220;
+            --card: rgba(255,255,255,0.06);
+            --card-border: rgba(255,255,255,0.12);
+            --text: #e5e7eb;
+            --muted: #94a3b8;
+            --accent: #38bdf8;
+            --green: #22c55e;
+            --red: #ef4444;
+            --orange: #f97316;
+            --blue: #3b82f6;
+            --purple: #a855f7;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            background:
+                radial-gradient(1000px 500px at 10% -10%, rgba(56,189,248,0.18) 0%, transparent 60%),
+                radial-gradient(900px 500px at 110% 0%, rgba(168,85,247,0.14) 0%, transparent 55%),
+                linear-gradient(160deg, #0b1220 0%, #0f172a 50%, #111827 100%);
+            min-height: 100vh;
+            padding: 16px;
+            color: var(--text);
+        }
+        .container { max-width: 760px; margin: 0 auto; }
+        .header {
+            background: linear-gradient(135deg, rgba(56,189,248,0.18), rgba(15,23,42,0.9));
+            border: 1px solid var(--card-border);
+            border-radius: 22px; padding: 22px 18px; margin-bottom: 16px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.45); text-align: center;
+        }
+        .header h1 { font-size: 1.9rem; letter-spacing: 0.02em; margin-bottom: 6px; }
+        .version-badge {
+            background: linear-gradient(135deg, #38bdf8, #2563eb); color: #fff;
+            padding: 4px 14px; border-radius: 20px; font-size: 0.8rem;
+            display: inline-block; margin-bottom: 8px; font-weight: 700;
+        }
+        .owner-info { font-size: 0.85rem; color: var(--muted); margin-bottom: 10px; }
+        .email {
+            font-size: 0.9rem; color: #7dd3fc; background: rgba(56,189,248,0.12);
+            border: 1px solid rgba(56,189,248,0.25); padding: 6px 15px; border-radius: 20px;
+            word-break: break-all; margin: 8px 0; font-weight: 600; display: inline-block;
+        }
+        .window-id {
+            background: rgba(255,255,255,0.06); padding: 3px 12px; border-radius: 15px;
+            font-size: 0.7rem; color: var(--muted); display: inline-block; font-family: monospace;
+        }
+        .hero {
+            background: linear-gradient(135deg, rgba(37,99,235,0.55), rgba(15,23,42,0.9));
+            border: 1px solid var(--card-border); border-radius: 22px; padding: 16px;
+            margin-bottom: 16px; box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+        }
+        .chip {
+            background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.2);
+            padding: 5px 16px; border-radius: 20px; display: inline-block; margin-bottom: 12px;
+            font-weight: 700; font-size: 0.95rem;
+        }
+        .hero-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+        .hero-item { background: rgba(255,255,255,0.09); padding: 10px; border-radius: 14px; text-align: center; }
+        .hero-item .label { font-size: 0.65rem; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.08em; }
+        .hero-item .value { font-size: 0.95rem; font-weight: 700; margin-top: 2px; }
+        .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+        .status-bar {
+            background: var(--card); border: 1px solid var(--card-border); border-radius: 18px;
+            padding: 12px 16px; margin-bottom: 16px; display: flex; justify-content: space-between;
+            align-items: center; backdrop-filter: blur(6px);
+        }
+        .status-left { display: flex; align-items: center; gap: 10px; }
+        .status-led { width: 12px; height: 12px; border-radius: 50%; background: var(--red); box-shadow: 0 0 8px rgba(239,68,68,0.6); }
+        .status-led.active { background: var(--green); box-shadow: 0 0 12px var(--green); }
+        .status-text { font-weight: 700; font-size: 0.95rem; }
+        .current-network {
+            background: rgba(56,189,248,0.15); border: 1px solid rgba(56,189,248,0.35);
+            padding: 4px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; color: #e0f2fe;
+        }
+        .section {
+            background: var(--card); border: 1px solid var(--card-border); border-radius: 22px;
+            padding: 18px; margin-bottom: 16px; backdrop-filter: blur(6px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+        }
+        .section-title {
+            font-size: 0.95rem; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;
+            font-weight: 700; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px;
+            letter-spacing: 0.03em; cursor: pointer; user-select: none;
+        }
+        .section-title:hover { opacity: 0.85; }
+        .collapse-icon { font-size: 0.9rem; transition: transform 0.3s; }
+        .collapse-icon.collapsed { transform: rotate(-90deg); }
+        .section-content { transition: all 0.3s ease; overflow: hidden; }
+        .section-content.collapsed { display: none; }
+        /* Звук */
+        .audio-row { margin-bottom: 18px; }
+        .audio-row:last-child { margin-bottom: 0; }
+        .audio-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+        .audio-name { font-size: 1rem; font-weight: 700; color: #f8fafc; }
+        .audio-sub { font-size: 0.72rem; color: var(--muted); flex: 1; min-width: 140px; }
+        .audio-val { font-size: 1rem; font-weight: 700; color: var(--accent); font-family: ui-monospace, Consolas, monospace; }
+        input[type=range] {
+            -webkit-appearance: none; appearance: none; width: 100%; height: 10px; border-radius: 6px;
+            background: linear-gradient(90deg, #38bdf8, #6366f1); outline: none; cursor: pointer;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; appearance: none; width: 26px; height: 26px; border-radius: 50%;
+            background: #f8fafc; border: 3px solid #38bdf8; box-shadow: 0 2px 8px rgba(0,0,0,0.5); cursor: pointer;
+        }
+        input[type=range]::-moz-range-thumb {
+            width: 22px; height: 22px; border-radius: 50%; background: #f8fafc; border: 3px solid #38bdf8; cursor: pointer;
+        }
+        .scale-labels { display: flex; justify-content: space-between; margin-top: 4px; font-size: 0.68rem; color: var(--muted); }
+        /* GPIO */
+        .gpio-indicator { background: rgba(56,189,248,0.08); border: 1px solid rgba(56,189,248,0.25); border-radius: 14px; padding: 12px; margin-bottom: 14px; }
+        .gpio-led { width: 16px; height: 16px; border-radius: 50%; display: inline-block; margin-right: 8px; vertical-align: middle; }
+        .gpio-led.input-waiting, .gpio-led.output-waiting { background: #64748b; }
+        .gpio-led.input-active { background: var(--green); box-shadow: 0 0 10px var(--green); animation: pulse-green 1s infinite; }
+        .gpio-led.output-active { background: var(--red); box-shadow: 0 0 10px var(--red); animation: pulse-red 1s infinite; }
+        .gpio-led.processing { background: var(--orange); box-shadow: 0 0 10px var(--orange); animation: pulse-orange 0.5s infinite; }
+        @keyframes pulse-green { 0% { opacity: 1; } 50% { opacity: 0.55; } 100% { opacity: 1; } }
+        @keyframes pulse-red { 0% { opacity: 1; } 50% { opacity: 0.55; } 100% { opacity: 1; } }
+        @keyframes pulse-orange { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+        .gpio-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 0.9rem; }
+        .gpio-duration { background: rgba(255,255,255,0.05); border: 1px solid var(--card-border); padding: 12px; border-radius: 14px; margin-top: 10px; }
+        .gpio-duration label { display: block; color: #cbd5e1; font-size: 0.72rem; font-weight: 700; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.04em; }
+        .duration-value { font-weight: 700; color: var(--accent); }
+        .duration-units { font-size: 0.7rem; color: var(--muted); margin-left: 4px; }
+        .gpio-pins { background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.3); border-radius: 10px; padding: 10px; margin-top: 12px; font-size: 0.72rem; color: #fde68a; text-align: center; line-height: 1.5; }
+        /* Формы */
+        .row { margin-bottom: 12px; }
+        .row label { display: block; color: #cbd5e1; font-size: 0.72rem; font-weight: 700; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.04em; }
+        .row select {
+            width: 100%; padding: 10px 12px; border: 1px solid var(--card-border); border-radius: 12px;
+            background: rgba(15,23,42,0.85); color: var(--text); cursor: pointer; font-size: 0.9rem;
+        }
+        .btn-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+        .btn {
+            flex: 1; min-width: 96px; padding: 11px 10px; border: none; border-radius: 14px;
+            font-size: 0.8rem; font-weight: 700; cursor: pointer; color: white;
+            display: flex; align-items: center; justify-content: center; gap: 5px;
+            transition: transform 0.15s, filter 0.15s; letter-spacing: 0.02em;
+        }
+        .btn:active { transform: scale(0.96); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-red { background: linear-gradient(135deg, #ef4444, #b91c1c); }
+        .btn-blue { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+        .btn-green { background: linear-gradient(135deg, #22c55e, #15803d); }
+        .btn-orange { background: linear-gradient(135deg, #f97316, #c2410c); }
+        .btn-purple { background: linear-gradient(135deg, #a855f7, #7e22ce); }
+        .btn-gray { background: linear-gradient(135deg, #64748b, #334155); }
+        .btn-block { width: 100%; flex: none; }
+        .hint { margin-top: 8px; font-size: 0.72rem; color: var(--muted); line-height: 1.4; }
+        .footer { text-align: center; color: var(--muted); font-size: 0.75rem; margin-top: 16px; padding: 12px; background: rgba(0,0,0,0.3); border-radius: 16px; border: 1px solid var(--card-border); }
+        .toast {
+            position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: var(--text);
+            border: 1px solid var(--card-border); border-left: 4px solid var(--green);
+            padding: 10px 20px; border-radius: 12px; display: none; align-items: center; gap: 8px;
+            z-index: 1000; box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+        }
+        .toast.error { border-left-color: var(--red); }
+        .toast.show { display: flex; }
+        /* Модальное окно и оверлей перезагрузки */
+        .modal-backdrop {
+            position: fixed; inset: 0; background: rgba(2,6,23,0.75); display: none;
+            align-items: center; justify-content: center; z-index: 1100; padding: 16px;
+        }
+        .modal-backdrop.show { display: flex; }
+        .modal {
+            background: #0f172a; border: 1px solid var(--card-border); border-radius: 20px;
+            padding: 22px; max-width: 420px; width: 100%; box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+        }
+        .modal h2 { font-size: 1.15rem; margin-bottom: 10px; }
+        .modal p { font-size: 0.88rem; color: #cbd5e1; line-height: 1.5; margin-bottom: 16px; }
+        .modal code { background: rgba(255,255,255,0.1); padding: 1px 5px; border-radius: 5px; font-size: 0.85em; }
+        .modal-actions { display: flex; gap: 10px; }
+        .reboot-overlay {
+            position: fixed; inset: 0; background: rgba(2,6,23,0.92); display: none; flex-direction: column;
+            align-items: center; justify-content: center; gap: 16px; z-index: 1200; text-align: center;
+            font-size: 1.05rem; font-weight: 600;
+        }
+        .reboot-overlay.show { display: flex; }
+        .reboot-overlay small { font-weight: 400; color: var(--muted); }
+        .spinner {
+            width: 44px; height: 44px; border-radius: 50%; border: 4px solid rgba(255,255,255,0.15);
+            border-top-color: var(--accent); animation: spin 0.9s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @media (max-width: 600px) {
+            .btn-group { flex-direction: column; }
+            .btn { width: 100%; }
+            .hero-grid { grid-template-columns: repeat(2, 1fr); }
+            .header h1 { font-size: 1.55rem; }
+        }
+        /* Расписание перезагрузки */
+        .schedule-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: rgba(255,255,255,0.05); border: 1px solid var(--card-border); border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; }
+        .schedule-row label { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+        .schedule-row input[type=checkbox] { width: 20px; height: 20px; accent-color: #38bdf8; cursor: pointer; }
+        .schedule-row input[type=time] { background: rgba(15,23,42,0.85); color: var(--text); border: 1px solid var(--card-border); border-radius: 10px; padding: 7px 10px; font-size: 0.95rem; font-family: ui-monospace, Consolas, monospace; }
+        /* Сворачиваемые разделы под кнопками */
+        .section-toggle { width: 100%; background: none; border: none; color: var(--text); font: inherit; font-size: 0.95rem; font-weight: 700; letter-spacing: 0.03em; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 0 10px 0; border-bottom: 1px solid rgba(255,255,255,0.1); text-align: left; }
+        .section-toggle .t-left { display: flex; align-items: center; gap: 8px; }
+        .section-toggle .arrow { color: var(--accent); font-size: 0.9rem; transition: transform 0.2s; }
+        .section-toggle.open .arrow { transform: rotate(90deg); }
+        .section-toggle + .section-body { display: none; padding-top: 14px; }
+        .section-toggle.open + .section-body { display: block; }        /* Индикаторы Приём / Передача: подсветка строки */
+        .rt-panel { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 16px; }
+        .rt-item { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--card-border); border-radius: 18px; padding: 12px 16px; backdrop-filter: blur(6px); font-weight: 700; letter-spacing: 0.04em; font-size: 0.95rem; transition: background 0.2s, border-color 0.2s, box-shadow 0.2s; }
+        .rt-dot { width: 16px; height: 16px; border-radius: 50%; background: #475569; flex: 0 0 auto; }
+        .rt-state { margin-left: auto; font-size: 0.72rem; font-weight: 500; color: var(--muted); }
+        .rt-item.rx-on { background: rgba(34,197,94,0.3); border-color: var(--green); box-shadow: 0 0 22px rgba(34,197,94,0.55), inset 0 0 18px rgba(34,197,94,0.35); }
+        .rt-item.rx-on .rt-dot { background: var(--green); box-shadow: 0 0 12px var(--green); }
+        .rt-item.rx-on .rt-state { color: #bbf7d0; }
+        .rt-item.tx-on { background: rgba(239,68,68,0.3); border-color: var(--red); box-shadow: 0 0 22px rgba(239,68,68,0.55), inset 0 0 18px rgba(239,68,68,0.35); }
+        .rt-item.tx-on .rt-dot { background: var(--red); box-shadow: 0 0 12px var(--red); animation: pulse-red 0.8s infinite; }
+        .rt-item.tx-on .rt-state { color: #fecaca; }
+        /* Передача позывного */
+        .cs-row { margin-bottom: 12px; }
+        .cs-row label { display: block; color: #cbd5e1; font-size: 0.72rem; font-weight: 700; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.04em; }
+        .cs-input { width: 100%; padding: 10px 12px; border: 1px solid var(--card-border); border-radius: 12px; background: rgba(15,23,42,0.85); color: var(--text); font-size: 1.05rem; font-family: ui-monospace, Consolas, monospace; letter-spacing: 0.1em; }
+        .cs-int { display: flex; gap: 8px; }
+        .cs-int-btn { flex: 1; padding: 10px 8px; border-radius: 12px; border: 1px solid var(--card-border); background: rgba(15,23,42,0.85); color: var(--text); font-weight: 700; cursor: pointer; }
+        .cs-int-btn.active { border-color: var(--accent); background: rgba(56,189,248,0.25); color: #e0f2fe; }
+        /* Ограничение передачи */
+        .limit-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+        .limit-btn { flex: 1; min-width: 78px; padding: 12px 8px; border-radius: 14px; border: 1px solid var(--card-border); background: rgba(15,23,42,0.85); color: var(--text); font-weight: 700; font-size: 0.9rem; cursor: pointer; }
+        .limit-btn.active { border-color: var(--accent); background: rgba(56,189,248,0.25); color: #e0f2fe; box-shadow: 0 0 12px rgba(56,189,248,0.35); }        /* Компактная шапка (v5.8.0) */
+        .topbar { background: linear-gradient(120deg, rgba(56,189,248,0.14), rgba(15,23,42,0.92)); border: 1px solid var(--card-border); border-radius: 16px; padding: 10px 12px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 7px; }
+        .topbar-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+        .topbar .brand { font-weight: 800; font-size: 0.98rem; color: #f8fafc; letter-spacing: 0.02em; }
+        .topbar .ver { font-size: 0.64rem; font-weight: 700; color: #fff; background: linear-gradient(135deg, #38bdf8, #2563eb); padding: 2px 8px; border-radius: 10px; }
+        .topbar .chip { background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.2); padding: 2px 10px; border-radius: 12px; font-weight: 700; font-size: 0.8rem; margin: 0; display: inline-block; }
+        .topbar .email { font-size: 0.76rem; color: #7dd3fc; background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.25); padding: 2px 10px; border-radius: 12px; margin: 0; word-break: break-all; }
+        .topbar .owner { font-size: 0.66rem; color: var(--muted); }
+        .topbar .window-id { font-size: 0.6rem; color: var(--muted); font-family: monospace; margin-left: auto; padding: 0; background: none; }
+        .topbar-grid { display: grid; grid-template-columns: 1.5fr 1.4fr 0.7fr 0.9fr; gap: 6px; }
+        .topbar .cel { display: flex; flex-direction: column; background: rgba(255,255,255,0.06); border-radius: 9px; padding: 4px 9px; min-width: 0; }
+        .topbar .cel i { font-style: normal; font-size: 0.55rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; }
+        .topbar .cel b { font-size: 0.78rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        @media (max-width: 600px) { .topbar-grid { grid-template-columns: repeat(2, 1fr); } }    </style></head>
+<body>
+    <div class="container">
+        <div class="topbar">
+            <div class="topbar-row">
+                <span class="brand">FRN Link</span>
+                <span class="ver">v5.8.0</span>
+                <span class="chip" id="linkCallsign">Загрузка...</span>
+                <span class="email" id="linkEmail">Загрузка...</span>
+                <span class="owner">RW6HHL</span>
+                <span class="window-id" id="windowInfo">Загрузка...</span>
+            </div>
+            <div class="topbar-grid">
+                <span class="cel"><i>ЧАСТОТА</i><b class="mono" id="linkFrequency">---</b></span>
+                <span class="cel"><i>ГОРОД</i><b id="linkCity">---</b></span>
+                <span class="cel"><i>ПОРТ</i><b class="mono" id="linkPort">---</b></span>
+                <span class="cel"><i>КОМНАТА</i><b id="linkRoom">---</b></span>
+            </div>
+        </div>
+
+        <div class="status-bar">
+            <div class="status-left"><span class="status-led" id="statusLed"></span><span class="status-text" id="statusText">Проверка...</span></div>
+            <div class="current-network" id="currentNetwork">-</div>
+        </div>
+
+        <div class="rt-panel">
+            <div class="rt-item" id="rxBox"><span class="rt-dot" id="rxDot"></span><span>ПЕРЕДАЧА В ЭФИР</span><span class="rt-state" id="rxState">нет</span></div>
+            <div class="rt-item" id="txBox"><span class="rt-dot" id="txDot"></span><span>ПРИЁМ - ПЕРЕДАЧА В ЛИНК</span><span class="rt-state" id="txState">нет</span></div>
+        </div>
+
+        <div class="section">
+            <button class="section-toggle" onclick="toggleSection(this)" type="button"><span class="t-left"><span>🔊</span> ЗВУК</span><span class="arrow">▶</span></button>
+            <div class="section-body">
+                <div class="audio-row">
+                    <div class="audio-head">
+                        <span class="audio-name">Звук в эфир</span>
+                        <span class="audio-sub">громкость того, что с сервера идёт в радиостанцию</span>
+                        <span class="audio-val" id="spkValue">--%</span>
+                    </div>
+                    <input type="range" id="spkVolume" min="0" max="100" step="1" value="57">
+                    <div class="scale-labels"><span>тихо</span><span>максимум</span></div>
+                </div>
+                <div class="audio-row">
+                    <div class="audio-head">
+                        <span class="audio-name">Звук в Сеть</span>
+                        <span class="audio-sub">уровень микрофона (с радиостанции в эфир FRN)</span>
+                        <span class="audio-val" id="micValue">--%</span>
+                    </div>
+                    <input type="range" id="micVolume" min="0" max="100" step="1" value="79">
+                    <div class="scale-labels"><span>тихо</span><span>максимум</span></div>
+                </div>
+                <button class="btn btn-purple btn-block" onclick="saveAudioSettings()" id="saveAudioBtn" style="margin-top:12px">💾 ЗАПОМНИТЬ НАСТРОЙКИ ЗВУКА</button>
+                <div class="hint">Сохраняет текущие уровни «Звук в эфир» и «Звук в Сеть» — они будут восстановлены после перезагрузки Линка.</div>
+            </div>
+        </div>
+
+        <div class="section">
+            <button class="section-toggle" onclick="toggleSection(this)" type="button"><span class="t-left"><span>🛡️</span> МОДУЛЬНАЯ ЗАЩИТА ОТ ПОМЕХ COS</span><span class="arrow">▶</span></button>
+            <div class="section-body" id="gpioSectionContent">
+                <div class="gpio-indicator">
+                    <div class="gpio-row">
+                        <span><span class="gpio-led input-waiting" id="inputLed"></span>ВХОД GPIO13 (радиостанция)</span>
+                        <span id="inputStatusText">ожидание</span>
+                    </div>
+                    <div class="gpio-row">
+                        <span><span class="gpio-led output-waiting" id="outputLed"></span>ВЫХОД GPIO14 (после обработки)</span>
+                        <span id="outputStatusText">ожидание</span>
+                    </div>
+                    <div class="gpio-row" style="font-size: 0.72rem; color: var(--muted);">
+                        <span>Длительность сигнала:</span>
+                        <span id="gpioDuration">0.0 сек / 0 ед.</span>
+                    </div>
+                </div>
+                <div class="gpio-duration">
+                    <label>МИНИМАЛЬНАЯ ДЛИТЕЛЬНОСТЬ СИГНАЛА <span class="duration-value" id="durationValue">0.5</span> сек <span class="duration-units" id="durationUnits">(900 ед.)</span></label>
+                    <input type="range" id="rxDuration" min="0" max="2.0" step="0.1" value="0.5">
+                    <div class="scale-labels">
+                        <span>0.0 сек (0 ед.)</span>
+                        <span>1.0 сек (1800 ед.)</span>
+                        <span>2.0 сек (3600 ед.)</span>
+                    </div>
+                </div>
+                <button class="btn btn-purple btn-block" onclick="saveGpioConfig()" style="margin-top:10px">СОХРАНИТЬ НАСТРОЙКИ</button>
+                <div class="gpio-pins">
+                    МОДУЛЬНАЯ АРХИТЕКТУРА (v5.8.0):<br>
+                    ВХОД COS: GPIO13 — ЗЕЛЁНЫЙ при сигнале<br>
+                    УЗЕЛ ОБРАБОТКИ: задержка + фильтрация помех<br>
+                    ВЫХОД: GPIO14 — КРАСНЫЙ после обработки<br>
+                    Перемычка: GPIO14 → GPIO2 (COS сигнал на FRN)<br>
+                    Автоматический экспорт GPIO при загрузке
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <button class="section-toggle" onclick="toggleSection(this)" type="button"><span class="t-left"><span>⚙️</span> НАСТРОЙКИ ЛИНКА</span><span class="arrow">▶</span></button>
+            <div class="section-body">
+            <div class="row"><label>СЕРВЕР FRN</label><select id="server" onchange="updateRooms()"><option value="frn.hamcom.ru:9010">frn.hamcom.ru:9010</option><option value="kavkaz.qrz.ru:10024">kavkaz.qrz.ru:10024</option></select></div>
+            <div class="row"><label>КОМНАТА</label><select id="network"></select></div>
+            <div class="btn-group">
+                <button class="btn btn-red" onclick="disconnectFRN()" id="disconnectBtn">РАЗЪЕДИНИТЬ</button>
+                <button class="btn btn-blue" onclick="saveConfig()" id="saveBtn1">СОХРАНИТЬ</button>
+                <button class="btn btn-green" onclick="connectFRN()" id="connectBtn">СОЕДИНИТЬ</button>
+                <button class="btn btn-orange" onclick="restartFRN()" id="restartBtn">ПЕРЕЗАПУСК FRN</button>
+            </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <button class="section-toggle" onclick="toggleSection(this)" type="button"><span class="t-left"><span>⚡</span> СИСТЕМА</span><span class="arrow">▶</span></button>
+            <div class="section-body">
+            <button class="btn btn-red btn-block" onclick="openRebootModal()" id="rebootBtn">🔄 ПЕРЕГРУЗИТЬ ЛИНК (sudo reboot)</button>
+            <div class="hint">Перезагрузка всего узла Orange Pi. Соединение с FRN-сервером прервётся примерно на 1–2 минуты; страница сама дождётся возврата узла.</div>
+            </div>
+        </div>
+
+        <div class="section">
+            <button class="section-toggle" onclick="toggleSection(this)" type="button"><span class="t-left"><span>⏱️</span> ОГРАНИЧЕНИЕ ПЕРЕДАЧИ</span><span class="arrow">▶</span></button>
+            <div class="section-body">
+            <div class="limit-btns" id="limitBtns">
+                <button class="limit-btn" data-sec="60" onclick="setTxLimit(60)">60 сек</button>
+                <button class="limit-btn" data-sec="120" onclick="setTxLimit(120)">120 сек</button>
+                <button class="limit-btn" data-sec="180" onclick="setTxLimit(180)">180 сек</button>
+                <button class="limit-btn" data-sec="240" onclick="setTxLimit(240)">240 сек</button>
+                <button class="limit-btn" data-sec="360" onclick="setTxLimit(360)">360 сек</button>
+            </div>
+            <div class="hint" id="limitStatus">Максимальная длительность непрерывной передачи в эфир. При превышении передача прерывается.</div>
+            </div>
+        </div>
+        <div class="section">
+            <button class="section-toggle" onclick="toggleSection(this)" type="button"><span class="t-left"><span>📡</span> ПЕРЕДАЧА ПОЗЫВНОГО ЛИНКА</span><span class="arrow">▶</span></button>
+            <div class="section-body">
+            <div class="cs-row">
+                <label>ТЕКСТ ПОЗЫВНОГО (азбука Морзе)</label>
+                <input type="text" class="cs-input" id="csText" maxlength="40" placeholder="RY6HAA" value="RY6HAA">
+            </div>
+            <div class="cs-row">
+                <label>ПЕРЕДАВАТЬ ПОЗЫВНОЙ КАЖДЫЕ</label>
+                <div class="cs-int" id="csInterval">
+                    <button class="cs-int-btn" data-min="15" onclick="setCsInterval(15)">15 мин</button>
+                    <button class="cs-int-btn" data-min="30" onclick="setCsInterval(30)">30 мин</button>
+                    <button class="cs-int-btn" data-min="60" onclick="setCsInterval(60)">60 мин</button>
+                </div>
+            </div>
+            <div class="cs-row">
+                <label>СКОРОСТЬ ПЕРЕДАЧИ (WPM, слов/мин)</label>
+                <div class="cs-int" id="csSpeed">
+                    <button class="cs-int-btn" data-speed="12" onclick="setCsSpeed(12)">12</button>
+                    <button class="cs-int-btn" data-speed="18" onclick="setCsSpeed(18)">18</button>
+                    <button class="cs-int-btn" data-speed="24" onclick="setCsSpeed(24)">24</button>
+                    <button class="cs-int-btn" data-speed="30" onclick="setCsSpeed(30)">30</button>
+                    <button class="cs-int-btn" data-speed="36" onclick="setCsSpeed(36)">36</button>
+                </div>
+                <div class="hint">Пока идёт передача в эфир (активна строка «ПЕРЕДАЧА В ЭФИР»), позывной не передаётся — отправка ждёт освобождения эфира.</div>
+            </div>
+            <div class="cs-row">
+                <label>ГРОМКОСТЬ ПЕРЕДАЧИ ПОЗЫВНОГО <span class="audio-val" id="csVolValue">100%</span></label>
+                <input type="range" id="csVolume" min="0" max="100" step="1" value="100">
+                <div class="scale-labels"><span>тихо</span><span>максимум</span></div>
+                <div class="hint">Громкость 100% — регулируется онлайн, в том числе прямо во время передачи позывного.</div>
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-green" onclick="toggleCsMode()" id="csToggleBtn">ВКЛЮЧИТЬ РЕЖИМ</button>
+                <button class="btn btn-orange" onclick="sendCsNow()" id="csSendBtn">ОТПРАВИТЬ ПОЗЫВНОЙ В ЭФИР</button>
+            </div>
+            <div class="hint" id="csStatus">Режим выключен. Пауза перед передачей и после — 3 сек.</div>
+            </div>
+        </div>
+        <div class="section">
+            <button class="section-toggle" onclick="toggleSection(this)" type="button"><span class="t-left"><span>⏰</span> ПЕРЕЗАГРУЗКА ЛИНКА ПО ВРЕМЕНИ (МСК)</span><span class="arrow">▶</span></button>
+            <div class="section-body">
+            <div class="schedule-row">
+                <label><input type="checkbox" id="sched1Enabled"> Режим 1 — ежедневно в</label>
+                <input type="time" id="sched1Time" value="03:00">
+            </div>
+            <div class="schedule-row">
+                <label><input type="checkbox" id="sched2Enabled"> Режим 2 — ежедневно в</label>
+                <input type="time" id="sched2Time" value="15:00">
+            </div>
+            <button class="btn btn-purple btn-block" onclick="saveSchedule()" style="margin-top:10px">СОХРАНИТЬ РАСПИСАНИЕ</button>
+            <div class="hint" id="schedStatus">Время указано по Москве (MSK). При срабатывании сервис FRN плавно останавливается, затем узел перезагружается.</div>
+            </div>
+        </div>
+        <div class="footer">
+            <div>FRN Web Control v5.8.0 | RW6HHL 2026 | Вход: Зелёный · Выход: Красный</div>
+            <div style="margin-top:4px; font-size:0.7rem;">Линк: <span id="footerEmail"></span></div>
+        </div>
+    </div>
+
+    <div class="modal-backdrop" id="rebootModal" onclick="if(event.target===this)closeRebootModal()">
+        <div class="modal">
+            <h2>Перезагрузить Линк?</h2>
+            <p>Узел Orange Pi будет перезагружен командой <code>sudo reboot</code>. Соединение с FRN-сервером прервётся примерно на 1–2 минуты.</p>
+            <div class="modal-actions">
+                <button class="btn btn-gray" onclick="closeRebootModal()">ОТМЕНА</button>
+                <button class="btn btn-red" onclick="confirmReboot()" id="rebootConfirmBtn">ПЕРЕЗАГРУЗИТЬ</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="reboot-overlay" id="rebootOverlay">
+        <div class="spinner"></div>
+        <div>Перезагрузка узла…<br><small>ожидание возврата связи</small></div>
+    </div>
+
+    <div id="toast" class="toast"><span id="toastIcon">✅</span><span id="toastMessage">Сообщение</span></div>
+
+    <script>
+        var windowId = "win_" + Math.random().toString(36).substr(2, 9);
+        document.getElementById("windowInfo").innerHTML = "ID " + windowId.substr(0,8);
+        var ROOMS = { "frn.hamcom.ru:9010": ["Test", "Regions", "Rus26", "Rus05", "Rus50", "Rus64", "Rus76", "Rus95"], "kavkaz.qrz.ru:10024": ["Test", "Kavkaz", "FRN", "SVXREFLECTOR", "NET1", "NET2", "NET3"] };
+        var isActionInProgress = false, ws = null, gpioSectionCollapsed = false;
+        var audioTimers = { speaker: null, mic: null };
+
+        function secToUnits(sec) { return Math.round(sec * 1800); }
+
+        function toggleSection(btn) {
+            var body = btn.nextElementSibling;
+            if (!body) return;
+            var open = body.classList.toggle("open");
+            btn.classList.toggle("open", open);
+            var arrow = btn.querySelector(".arrow");
+            if (arrow) arrow.textContent = open ? "▼" : "▶";
+        }
+
+        function showToast(m, e) {
+            var t = document.getElementById("toast");
+            var icon = document.getElementById("toastIcon");
+            var msg = document.getElementById("toastMessage");
+            if (e === undefined) e = false;
+            icon.textContent = e ? "❌" : "✅";
+            msg.textContent = m;
+            t.classList.toggle("error", e);
+            t.classList.add("show");
+            setTimeout(function() { t.classList.remove("show"); }, 2000);
+        }
+
+        function setButtonsLoading(l) {
+            isActionInProgress = l;
+            var btns = ["disconnectBtn", "saveBtn1", "connectBtn", "restartBtn"];
+            for (var i = 0; i < btns.length; i++) {
+                var b = document.getElementById(btns[i]);
+                if (b) b.disabled = l;
+            }
+        }
+
+        function updateRooms() {
+            var s = document.getElementById("server").value;
+            var n = document.getElementById("network");
+            var cur = n.value;
+            var rooms = ROOMS[s] || [];
+            var html = "";
+            for (var i = 0; i < rooms.length; i++) {
+                var selected = (rooms[i] === cur) ? "selected" : "";
+                html += "<option value=\"" + rooms[i] + "\" " + selected + ">" + rooms[i] + "</option>";
+            }
+            n.innerHTML = html;
+        }
+
+        function initWebSocket() {
+            var p = location.protocol === "https:" ? "wss:" : "ws:";
+            ws = new WebSocket(p + "//" + location.host + "/ws");
+            ws.onmessage = function(e) {
+                try {
+                    var d = JSON.parse(e.data);
+                    if (d.type === "gpio") updateGpioIndicator(d.state);
+                } catch (e) {}
+            };
+            ws.onclose = function() { setTimeout(initWebSocket, 3000); };
+        }
+
+        function updateGpioIndicator(s) {
+            var inputLed = document.getElementById("inputLed");
+            var outputLed = document.getElementById("outputLed");
+            var inputStatus = document.getElementById("inputStatusText");
+            var outputStatus = document.getElementById("outputStatusText");
+            var durationSpan = document.getElementById("gpioDuration");
+
+            if (s.processing) {
+                inputLed.className = "gpio-led input-active";
+                inputStatus.innerHTML = "СИГНАЛ ПРИНЯТ!";
+                outputLed.className = "gpio-led processing";
+                outputStatus.innerHTML = "ОБРАБОТКА... Ждём " + document.getElementById("durationValue").innerText + " сек";
+                var units = secToUnits(parseFloat(document.getElementById("rxDuration").value));
+                durationSpan.innerHTML = "ожидание " + units + " ед.";
+            } else if (s.active) {
+                inputLed.className = "gpio-led input-active";
+                inputStatus.innerHTML = "СИГНАЛ ПРИНЯТ!";
+                outputLed.className = "gpio-led output-active";
+                outputStatus.innerHTML = "ВЫХОД АКТИВЕН";
+                var units2 = secToUnits(s.duration);
+                durationSpan.innerHTML = s.duration.toFixed(1) + " сек / " + units2 + " ед.";
+            } else {
+                inputLed.className = "gpio-led input-waiting";
+                inputStatus.innerHTML = "Ожидание сигнала";
+                outputLed.className = "gpio-led output-waiting";
+                outputStatus.innerHTML = "Ожидание";
+                durationSpan.innerHTML = "0.0 сек / 0 ед.";
+            }
+        }
+
+        async function loadGpioConfig() {
+            var r = await fetch("/api/gpio/config");
+            var c = await r.json();
+            var s = document.getElementById("rxDuration");
+            var v = document.getElementById("durationValue");
+            var u = document.getElementById("durationUnits");
+            s.value = c.rx_gpio2_duration;
+            var val = c.rx_gpio2_duration;
+            v.innerHTML = val.toFixed(1);
+            u.innerHTML = "(" + secToUnits(val) + " ед.)";
+            s.oninput = function() {
+                v.innerHTML = this.value;
+                u.innerHTML = "(" + secToUnits(parseFloat(this.value)) + " ед.)";
+            };
+        }
+
+        async function saveGpioConfig() {
+            var d = parseFloat(document.getElementById("rxDuration").value);
+            var r = await fetch("/api/gpio/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rx_gpio2_duration: d }) });
+            var data = await r.json();
+            if (data.success) showToast("Защита: " + d.toFixed(1) + " сек (" + secToUnits(d) + " ед.)");
+            else showToast("Ошибка сохранения", true);
+        }
+
+        /* ----- Звук: «Звук в эфир» (Speaker) и «Звук в Сеть» (Mic Capture) ----- */
+        function setAudioUi(kind, val) {
+            var slider = document.getElementById(kind === "speaker" ? "spkVolume" : "micVolume");
+            var label = document.getElementById(kind === "speaker" ? "spkValue" : "micValue");
+            if (val === null || val === undefined) return;
+            slider.value = val;
+            label.textContent = val + "%";
+        }
+
+        async function loadAudio() {
+            try {
+                var r = await fetch("/api/audio");
+                var d = await r.json();
+                if (d.error) { showToast("Звук: " + d.error, true); return; }
+                setAudioUi("speaker", d.speaker);
+                setAudioUi("mic", d.mic);
+            } catch (e) { showToast("Не удалось прочитать уровни звука", true); }
+        }
+
+        function onAudioInput(kind) {
+            var slider = document.getElementById(kind === "speaker" ? "spkVolume" : "micVolume");
+            var label = document.getElementById(kind === "speaker" ? "spkValue" : "micValue");
+            label.textContent = slider.value + "%";
+            clearTimeout(audioTimers[kind]);
+            audioTimers[kind] = setTimeout(function() { applyAudioLevel(kind, parseInt(slider.value, 10)); }, 300);
+        }
+
+        async function applyAudioLevel(kind, val) {
+            try {
+                var body = {};
+                body[kind] = val;
+                var r = await fetch("/api/audio", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+                var d = await r.json();
+                if (!r.ok || d.error) { showToast("Ошибка звука: " + (d.error || r.status), true); return; }
+                setAudioUi("speaker", d.speaker);
+                setAudioUi("mic", d.mic);
+                showToast((kind === "speaker" ? "Звук в эфир: " : "Звук в Сеть: ") + val + "%");
+            } catch (e) { showToast("Ошибка применения звука", true); }
+        }
+
+        /* ----- Перезагрузка узла (sudo reboot) ----- */
+        var rebootPollTimer = null;
+        function openRebootModal() { document.getElementById("rebootModal").classList.add("show"); }
+        function closeRebootModal() { document.getElementById("rebootModal").classList.remove("show"); }
+
+        async function confirmReboot() {
+            closeRebootModal();
+            document.getElementById("rebootOverlay").classList.add("show");
+            try { await fetch("/api/system/reboot", { method: "POST" }); } catch (e) {}
+            rebootPollTimer = setTimeout(waitForReboot, 6000);
+        }
+
+        function waitForReboot() {
+            fetch("/api/status", { cache: "no-store" })
+                .then(function(r) { return r.json(); })
+                .then(function(d) {
+                    if (d && d.status === "ok") { location.reload(); return; }
+                    rebootPollTimer = setTimeout(waitForReboot, 3000);
+                })
+                .catch(function() { rebootPollTimer = setTimeout(waitForReboot, 3000); });
+        }
+
+        async function saveAudioSettings() {
+            try {
+                var r = await fetch("/api/audio/save", { method: "POST" });
+                var d = await r.json();
+                if (!r.ok || d.error) { showToast("Ошибка сохранения звука: " + (d.error || r.status), true); return; }
+                setAudioUi("speaker", d.speaker);
+                setAudioUi("mic", d.mic);
+                showToast("Звук запомнен: в эфир " + d.speaker + "%, в сеть " + d.mic + "%");
+            } catch(e) { showToast("Ошибка сохранения звука", true); }
+        }
+
+        async function updateRt() {
+            try {
+                var r = await fetch("/api/rt");
+                var d = await r.json();
+                var rx = document.getElementById("rxBox");
+                var tx = document.getElementById("txBox");
+                rx.classList.toggle("rx-on", !!d.rx);
+                tx.classList.toggle("tx-on", !!d.tx);
+
+                document.getElementById("rxState").textContent = d.rx ? "идёт" : "нет";
+                document.getElementById("txState").textContent = d.tx ? "идёт" : "нет";
+            } catch(e) {}
+        }
+
+        async function loadTxLimit() {
+            try {
+                var r = await fetch("/api/tx-limit");
+                var d = await r.json();
+                markTxLimit(d.limit);
+            } catch(e) {}
+        }
+
+        function markTxLimit(v) {
+            var btns = document.querySelectorAll(".limit-btn");
+            for (var i = 0; i < btns.length; i++) {
+                btns[i].classList.toggle("active", parseInt(btns[i].getAttribute("data-sec"), 10) === v);
+            }
+            var st = document.getElementById("limitStatus");
+            if (st) st.textContent = "Установлено ограничение: " + v + " сек непрерывной передачи в эфир. При превышении передача прерывается.";
+        }
+
+        async function setTxLimit(v) {
+            try {
+                var r = await fetch("/api/tx-limit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ limit: v }) });
+                var d = await r.json();
+                if (!r.ok || d.error) { showToast("Ошибка ограничения: " + (d.error || r.status), true); return; }
+                markTxLimit(d.limit);
+                showToast("Ограничение передачи: " + d.limit + " сек");
+            } catch(e) { showToast("Ошибка сохранения ограничения", true); }
+        }
+
+        var csState = { text: "RY6HAA", enabled: false, interval: 30, speed: 18, volume: 100, last: null };
+
+        function renderCs() {
+            var t = document.getElementById("csText");
+            if (t) t.value = csState.text || "";
+            var btns = document.querySelectorAll(".cs-int-btn[data-min]");
+            for (var i = 0; i < btns.length; i++) btns[i].classList.toggle("active", parseInt(btns[i].getAttribute("data-min"), 10) === csState.interval);
+            var sbtns = document.querySelectorAll(".cs-int-btn[data-speed]");
+            for (var j = 0; j < sbtns.length; j++) sbtns[j].classList.toggle("active", parseInt(sbtns[j].getAttribute("data-speed"), 10) === csState.speed);
+            var b = document.getElementById("csToggleBtn");
+            if (b) { b.textContent = csState.enabled ? "ВЫКЛЮЧИТЬ РЕЖИМ" : "ВКЛЮЧИТЬ РЕЖИМ"; b.className = "btn " + (csState.enabled ? "btn-red" : "btn-green"); }
+            var vs = document.getElementById("csVolume");
+            if (vs) vs.value = csState.volume;
+            var vv = document.getElementById("csVolValue");
+            if (vv) vv.textContent = csState.volume + "%";
+            var st = document.getElementById("csStatus");
+            if (st) st.textContent = (csState.enabled ? ("Режим включён: каждые " + csState.interval + " мин, скорость " + csState.speed + " WPM. ") : "Режим выключен. ") + ("Скорость: " + csState.speed + " WPM. ") + (csState.last ? ("Последняя передача: " + String(csState.last).replace("T", " ").substr(0, 19) + ". ") : "") + "Паузы 3 сек до и после передачи.";
+        }
+
+        async function loadCallsign() {
+            try {
+                var r = await fetch("/api/callsign");
+                var d = await r.json();
+                csState.text = d.text || "RY6HAA";
+                csState.enabled = !!d.enabled;
+                csState.interval = d.interval || 30;
+                csState.speed = d.speed || 18;
+                csState.volume = (d.volume === undefined || d.volume === null) ? 100 : d.volume;
+                csState.last = d.last || null;
+                renderCs();
+            } catch(e) {}
+        }
+
+        async function saveCallsign(patch) {
+            try {
+                var body = { text: csState.text, enabled: csState.enabled, interval: csState.interval, speed: csState.speed, volume: csState.volume };
+                if (patch) for (var k in patch) body[k] = patch[k];
+                var r = await fetch("/api/callsign", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+                var d = await r.json();
+                if (!r.ok || d.error) { showToast("Ошибка позывного: " + (d.error || r.status), true); return null; }
+                csState = { text: d.text, enabled: !!d.enabled, interval: d.interval || 30, speed: d.speed || 18, volume: (d.volume === undefined || d.volume === null) ? 100 : d.volume, last: d.last || null };
+                renderCs();
+                return d;
+            } catch(e) { showToast("Ошибка сохранения позывного", true); return null; }
+        }
+
+        async function toggleCsMode() {
+            csState.text = document.getElementById("csText").value;
+            var d = await saveCallsign({ enabled: !csState.enabled });
+            if (d) showToast(d.enabled ? ("Режим передачи позывного включён (каждые " + d.interval + " мин)") : "Режим передачи позывного выключен");
+        }
+
+        async function setCsInterval(v) {
+            csState.text = document.getElementById("csText").value;
+            var d = await saveCallsign({ interval: v });
+            if (d) showToast("Позывной каждые " + v + " мин");
+        }
+        async function setCsSpeed(v) {
+            csState.text = document.getElementById("csText").value;
+            var d = await saveCallsign({ speed: v });
+            if (d) showToast("Скорость передачи позывного: " + v + " WPM");
+        }
+
+        var csVolumeTimer = null;
+        function onCsVolumeInput(v) {
+            csState.text = document.getElementById("csText").value;
+            csState.volume = parseInt(v, 10);
+            document.getElementById("csVolValue").textContent = csState.volume + "%";
+            clearTimeout(csVolumeTimer);
+            csVolumeTimer = setTimeout(async function() {
+                var d = await saveCallsign({ volume: csState.volume });
+                if (d) showToast("Громкость позывного: " + d.volume + "%");
+            }, 200);
+        }
+
+        async function sendCsNow() {
+            csState.text = document.getElementById("csText").value;
+            var saved = await saveCallsign({});
+            if (!saved) return;
+            try {
+                var r = await fetch("/api/callsign/send", { method: "POST" });
+                var d = await r.json();
+                if (!r.ok || d.error) { showToast("Ошибка отправки: " + (d.error || r.status), true); return; }
+                if (d.status === "queued") showToast("Эфир занят — позывной передадим после освобождения");
+                else showToast("Позывной отправлен в эфир");
+            } catch(e) { showToast("Ошибка отправки позывного", true); }
+        }
+
+        async function loadSchedule() {
+            try {
+                var r = await fetch("/api/schedule");
+                var d = await r.json();
+                document.getElementById("sched1Enabled").checked = !!(d.mode1 && d.mode1.enabled);
+                document.getElementById("sched1Time").value = (d.mode1 && d.mode1.time) || "03:00";
+                document.getElementById("sched2Enabled").checked = !!(d.mode2 && d.mode2.enabled);
+                document.getElementById("sched2Time").value = (d.mode2 && d.mode2.time) || "15:00";
+            } catch(e) {}
+        }
+
+        async function saveSchedule() {
+            try {
+                var body = {
+                    mode1: { enabled: document.getElementById("sched1Enabled").checked, time: document.getElementById("sched1Time").value },
+                    mode2: { enabled: document.getElementById("sched2Enabled").checked, time: document.getElementById("sched2Time").value }
+                };
+                var r = await fetch("/api/schedule", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+                var d = await r.json();
+                if (!r.ok || d.error) { showToast("Ошибка расписания: " + (d.error || r.status), true); return; }
+                var parts = [];
+                if (d.mode1 && d.mode1.enabled) parts.push("Режим 1: " + d.mode1.time + " МСК");
+                if (d.mode2 && d.mode2.enabled) parts.push("Режим 2: " + d.mode2.time + " МСК");
+                showToast(parts.length ? ("Расписание: " + parts.join(", ")) : "Расписание выключено");
+            } catch(e) { showToast("Ошибка сохранения расписания", true); }
+        }
+
+        async function loadLinkInfo() {
+            var r = await fetch("/api/link-info");
+            var i = await r.json();
+            document.getElementById("linkEmail").innerHTML = "Email: " + (i.email || "Неизвестно");
+            document.getElementById("footerEmail").innerHTML = i.email || "???";
+            document.getElementById("linkCallsign").innerHTML = "Позывной: " + (i.callsign || "???");
+            document.getElementById("linkFrequency").innerHTML = i.frequency || "---";
+            document.getElementById("linkCity").innerHTML = i.city || "---";
+        }
+
+        async function loadConfig() {
+            var r = await fetch("/api/config");
+            var d = await r.json();
+            var sv = d.server + ":" + d.port;
+            var s = document.getElementById("server");
+            if (sv === "frn.hamcom.ru:9010" || sv === "kavkaz.qrz.ru:10024") s.value = sv;
+            updateRooms();
+            document.getElementById("network").value = d.network || "Regions";
+            document.getElementById("currentNetwork").innerHTML = d.network || "-";
+            document.getElementById("linkRoom").innerHTML = d.network || "---";
+            document.getElementById("linkPort").innerHTML = d.port || "---";
+        }
+
+        async function saveConfig() {
+            if (isActionInProgress) return;
+            try {
+                setButtonsLoading(true);
+                var sp = document.getElementById("server").value.split(":");
+                var s = sp[0], p = sp[1];
+                var r = await fetch("/api/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ server: s, port: p, network: document.getElementById("network").value }) });
+                var data = await r.json();
+                if (data.success) {
+                    showToast("Конфигурация сохранена");
+                    await loadConfig();
+                } else showToast("Ошибка сохранения", true);
+            } catch (e) { showToast("Ошибка сохранения", true); }
+            finally { setButtonsLoading(false); }
+        }
+
+        async function connectFRN() {
+            if (isActionInProgress) return;
+            try {
+                setButtonsLoading(true);
+                await saveConfig();
+                var r = await fetch("/api/frn/start", { method: "POST" });
+                var d = await r.json();
+                if (d.status === "started") showToast("FRN запущен");
+                else showToast("Ошибка запуска", true);
+                await updateStatus();
+            } catch (e) { showToast("Ошибка запуска", true); }
+            finally { setButtonsLoading(false); }
+        }
+
+        async function disconnectFRN() {
+            if (isActionInProgress) return;
+            try {
+                setButtonsLoading(true);
+                var r = await fetch("/api/frn/stop", { method: "POST" });
+                var d = await r.json();
+                if (d.status === "stopped") showToast("FRN остановлен");
+                else if (d.status === "error") showToast("Ошибка остановки", true);
+                await updateStatus();
+            } catch (e) { showToast("Ошибка остановки", true); }
+            finally { setButtonsLoading(false); }
+        }
+
+        async function restartFRN() {
+            if (isActionInProgress) return;
+            try {
+                setButtonsLoading(true);
+                await saveConfig();
+                var r = await fetch("/api/frn/restart", { method: "POST" });
+                var d = await r.json();
+                if (d.status === "restarted") showToast("FRN перезапущен");
+                else if (d.status === "error") showToast("Ошибка перезапуска", true);
+                setTimeout(updateStatus, 3000);
+            } catch (e) { showToast("Ошибка перезапуска", true); }
+            finally { setButtonsLoading(false); }
+        }
+
+        async function updateStatus() {
+            try {
+                var r = await fetch("/api/frn/status", { method: "POST" });
+                var d = await r.json();
+                var l = document.getElementById("statusLed");
+                var t = document.getElementById("statusText");
+                if (d.running) {
+                    l.className = "status-led active";
+                    t.textContent = "Подключен";
+                } else {
+                    l.className = "status-led";
+                    t.textContent = "Отключен";
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        document.addEventListener("DOMContentLoaded", function() {
+            loadLinkInfo();
+            loadConfig();
+            loadGpioConfig();
+            loadAudio();
+            loadSchedule();
+            loadTxLimit();
+            loadCallsign();
+            updateRt();
+            setInterval(updateRt, 1000);
+            updateStatus();
+            initWebSocket();
+            setInterval(updateStatus, 5000);
+            document.getElementById("spkVolume").addEventListener("input", function() { onAudioInput("speaker"); });
+            document.getElementById("micVolume").addEventListener("input", function() { onAudioInput("mic"); });
+            document.getElementById("csVolume").addEventListener("input", function() { onCsVolumeInput(this.value); });
+
+        });
+    </script>
+</body>
+</html>
